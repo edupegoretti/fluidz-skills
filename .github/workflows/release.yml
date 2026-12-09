@@ -15,11 +15,16 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          # Exact patch. Node 20 went EOL on 2026-04-30 and is outside the
+          # 2026-12-09 security release. 24.24.0 is the patched 24.x LTS.
+          node-version: '24.24.0'
           registry-url: 'https://npm.pkg.github.com'
           scope: '@edupegoretti'
 
-      - run: npm install
+      # npm 11 (bundled with Node 24.24.0) rewrites package-lock.json on
+      # `npm install` even when versions do not change. `npm ci` installs the
+      # committed lockfile and leaves the tree clean for changesets.
+      - run: npm ci
 
       - name: Create Release PR or Publish
         uses: changesets/action@v1

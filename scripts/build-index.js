@@ -89,9 +89,34 @@ const skills = [
   ...scanCategory('playbooks'),
 ].sort((a, b) => a.slug.localeCompare(b.slug));
 
+const INDEX_VERSION = '1.1.0';
+
+function catalogPayload(index) {
+  return JSON.stringify({ version: index.version, skills: index.skills });
+}
+
+// `generated` is the UTC day the catalog last changed. Rewriting it on every
+// run makes `git diff --exit-code skills-index.json` fail on any later day
+// even when the skill catalog is identical.
+let generated = new Date().toISOString().split('T')[0];
+if (fs.existsSync(OUTPUT)) {
+  try {
+    const previous = JSON.parse(fs.readFileSync(OUTPUT, 'utf8'));
+    const nextPayload = catalogPayload({ version: INDEX_VERSION, skills });
+    if (
+      catalogPayload(previous) === nextPayload &&
+      typeof previous.generated === 'string'
+    ) {
+      generated = previous.generated;
+    }
+  } catch {
+    // Unreadable index: rewrite it with today's date.
+  }
+}
+
 const index = {
-  version: '1.1.0',
-  generated: new Date().toISOString().split('T')[0],
+  version: INDEX_VERSION,
+  generated,
   skills,
 };
 
